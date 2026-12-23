@@ -1,0 +1,42 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#if USE_FP16
+#extension GL_EXT_shader_explicit_arithmetic_types_float16 : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int16 : require
+#endif
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0) uniform sampler2D inTex;
+layout(set = 0, binding = 1, rgba8) uniform writeonly image2D outImg;
+layout(push_constant) uniform PC { uvec4 con0; } pc;
+
+#define A_GPU 1
+#define A_GLSL 1
+#if USE_FP16
+#define A_HALF 1
+#endif
+#include "ffx_a.h"
+
+#if USE_FP16
+#define FSR_RCAS_H 1
+AH4 FsrRcasLoadH(ASW2 p) { return AH4(texelFetch(inTex, ivec2(p), 0)); }
+void FsrRcasInputH(inout AH1 r, inout AH1 g, inout AH1 b) {}
+#else
+#define FSR_RCAS_F 1
+AF4 FsrRcasLoadF(ASU2 p) { return texelFetch(inTex, p, 0); }
+void FsrRcasInputF(inout AF1 r, inout AF1 g, inout AF1 b) {}
+#endif
+#include "ffx_fsr1.h"
+
+void main() {
+  ivec2 size = imageSize(outImg);
+  uvec2 px = gl_GlobalInvocationID.xy;
+  if (any(greaterThanEqual(ivec2(px), size))) return;
+#if USE_FP16
+  AH1 r, g, b;
+  FsrRcasH(r, g, b, px, pc.con0);
+#else
+  AF1 r, g, b;
+  FsrRcasF(r, g, b, px, pc.con0);
+#endif
+  imageStore(outImg, ivec2(px), vec4(r, g, b, 1.0));
+}

@@ -1,0 +1,220 @@
+#version 450
+// Showcase variant of the test scene (not used for measurements)
+// Controlled, deterministic test scene: analytic ray tracing of spheres, thin
+// bars and a checkered floor. Output depends only on (resolution, frame, aa,
+// shadow), so the same frame can be regenerated for every condition.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 1, rgba8) uniform writeonly image2D outImg;
+layout(push_constant) uniform PC {
+  uint frame;
+  uint aa;      // aa*aa samples per pixel
+  uint shadow;  // soft-shadow rays per hit: the workload knob
+  uint pad;
+} pc;
+
+const int NS = 14;
+const int NB = 26;
+const vec3 LIGHT = vec3(-5.0, 6.0, -4.0);
+const vec3 SUN = normalize(vec3(-5.0, 6.0, -4.0));
+
+vec4 sphere(int i, float t) {
+  float a = float(i) * 6.2831853 / float(NS) + t * (0.35 - 0.12 * float(i % 2));
+  float r = 0.36 + 0.12 * float(i % 3);
+  float R = 2.3 + 1.25 * float(i % 2);  // two interleaved rings
+  return vec4(R * cos(a), r + 0.35 * abs(sin(t * 1.3 + float(i))), R * sin(a), r);
+}
+
+float hitSphere(vec3 ro, vec3 rd, vec4 s) {
+  vec3 oc = ro - s.xyz;
+  float b = dot(oc, rd);
+  float h = b * b - (dot(oc, oc) - s.w * s.w);
+  if (h < 0.0) return -1.0;
+  return -b - sqrt(h);
+}
+
+float hitBox(vec3 ro, vec3 rd, vec3 c, vec3 half_, out vec3 n) {
+  vec3 m = 1.0 / rd;
+  vec3 k = abs(m) * half_;
+  vec3 o = m * (ro - c);
+  vec3 t1 = -o - k, t2 = -o + k;
+  float tn = max(max(t1.x, t1.y), t1.z);
+  float tf = min(min(t2.x, t2.y), t2.z);
+  if (tn > tf || tf < 0.0) return -1.0;
+  n = -sign(rd) * step(t1.yzx, t1.xyz) * step(t1.zxy, t1.xyz);
+  return tn;
+}
+
+// Box-filtered checkerboard, standing in for the mipmapping a renderer would
+// apply. The footprint assumes a fixed 1080-line view, so scene content does not
+// change with render resolution.
+float checker(vec2 p, float w) {
+  w = max(w, 1e-4);
+  vec2 i = 2.0 * (abs(fract((p - 0.5 * w) * 0.5) - 0.5) -
+                  abs(fract((p + 0.5 * w) * 0.5) - 0.5)) / w;
+  return 0.5 - 0.5 * i.x * i.y;
+}
+
+
+const int NC = 8;  // columns
+vec4 column(int i) {  // xyz = centre, w = half height
+  float a = float(i) * 6.2831853 / float(NC) + 0.4;
+  return vec4(4.4 * cos(a), 0.0, 4.4 * sin(a), 0.9 + 0.5 * float(i % 3));
+}
+
+float trace(vec3 ro, vec3 rd, float t, out vec3 n, out vec3 alb, out float refl) {
+  float best = 1e9;
+  n = vec3(0, 1, 0);
+  alb = vec3(0);
+  refl = 0.0;
+  if (rd.y < -1e-4) {
+    float d = -ro.y / rd.y;
+    if (d > 0.0) {
+      vec3 p = ro + rd * d;
+      float footprint = d / (1080.0 * 0.9) / max(-rd.y, 0.05);
+      float c = checker(p.xz * 1.2, footprint * 1.2);
+      best = d;
+      alb = mix(vec3(0.05, 0.06, 0.09), vec3(0.85, 0.82, 0.74), c);
+      refl = mix(0.35, 0.12, c);
+    }
+  }
+  // chrome centrepiece
+  {
+    vec4 s = vec4(0.0, 1.15 + 0.12 * sin(t * 1.1), 0.0, 1.15);
+    float d = hitSphere(ro, rd, s);
+    if (d > 0.001 && d < best) {
+      best = d;
+      n = (ro + rd * d - s.xyz) / s.w;
+      alb = vec3(0.95, 0.9, 0.85);
+      refl = 0.85;
+    }
+  }
+  for (int i = 0; i < NS; i++) {
+    vec4 s = sphere(i, t);
+    s.xz *= 1.0 + 0.0;
+    float d = hitSphere(ro, rd, s);
+    if (d > 0.001 && d < best) {
+      best = d;
+      vec3 p = ro + rd * d;
+      n = (p - s.xyz) / s.w;
+      float stripes = step(0.5, fract(n.y * 5.0 + float(i) * 0.3));
+      vec3 base = 0.55 + 0.45 * cos(vec3(0.0, 2.1, 4.2) + float(i) * 0.9);
+      alb = mix(base, base * 0.3, stripes);
+      refl = 0.22;
+    }
+  }
+  for (int i = 0; i < NC; i++) {
+    vec4 cc = column(i);
+    vec3 bn;
+    float d = hitBox(ro, rd, vec3(cc.x, cc.w, cc.z), vec3(0.28, cc.w, 0.28), bn);
+    if (d > 0.001 && d < best) {
+      best = d;
+      n = bn;
+      alb = vec3(0.78, 0.74, 0.68);
+      refl = 0.05;
+    }
+  }
+  // Thin vertical bars: sub-pixel detail that stresses the upscaler.
+  for (int i = 0; i < NB; i++) {
+    float x = -4.6 + float(i) * 0.368;
+    vec3 bn;
+    float d = hitBox(ro, rd, vec3(x, 1.1, 6.3), vec3(0.018, 1.1, 0.018), bn);
+    if (d > 0.001 && d < best) {
+      best = d;
+      n = bn;
+      alb = vec3(0.95, 0.8, 0.4);
+      refl = 0.0;
+    }
+  }
+  return best;
+}
+
+float hash(vec3 p) {
+  p = fract(p * 0.1031);
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+
+float visibility(vec3 p, float t) {
+  float vis = 0.0;
+  uint count = max(pc.shadow, 1u);
+  for (uint s = 0u; s < count; s++) {
+    float r = sqrt((float(s) + 0.5) / float(count));
+    float a = float(s) * 2.39996323;
+    vec3 lp = LIGHT + 0.9 * r * vec3(cos(a), 0.0, sin(a));
+    vec3 l = lp - p;
+    float dist = length(l);
+    l /= dist;
+    vec3 n, alb;
+    float rf;
+    vis += trace(p, l, t, n, alb, rf) < dist ? 0.0 : 1.0;
+  }
+  return vis / float(count);
+}
+
+vec3 sky(vec3 rd) {
+  float h = clamp(rd.y, 0.0, 1.0);
+  vec3 horizon = vec3(1.0, 0.62, 0.38), zenith = vec3(0.10, 0.22, 0.55);
+  vec3 c = mix(horizon, zenith, pow(h, 0.45));
+  float sd = max(dot(rd, SUN), 0.0);
+  c += vec3(1.0, 0.7, 0.4) * pow(sd, 6.0) * 0.5 + vec3(1.0, 0.9, 0.7) * pow(sd, 400.0) * 6.0;
+  return c;
+}
+
+vec3 shade(vec3 ro, vec3 rd, float t) {
+  vec3 col = vec3(0), thr = vec3(1);
+  for (int bounce = 0; bounce < 3; bounce++) {
+    vec3 n, alb;
+    float refl;
+    float d = trace(ro, rd, t, n, alb, refl);
+    if (d > 1e8) {
+      col += thr * sky(rd);
+      break;
+    }
+    vec3 p = ro + rd * d + n * 0.002;
+    vec3 l = normalize(LIGHT - p);
+    float diff = max(dot(n, l), 0.0);
+    float v = diff > 0.0 ? visibility(p, t) : 0.0;
+    vec3 h = normalize(l - rd);
+    float spec = pow(max(dot(n, h), 0.0), 80.0);
+    float fres = pow(1.0 - max(dot(n, -rd), 0.0), 4.0);
+    vec3 amb = mix(vec3(0.16, 0.12, 0.12), vec3(0.15, 0.2, 0.32), n.y * 0.5 + 0.5);
+    vec3 direct = alb * (amb + 1.05 * diff * v * vec3(1.0, 0.92, 0.8)) + 0.6 * spec * v;
+    float k = clamp(refl + fres * 0.25 * step(0.01, refl), 0.0, 0.95);
+    // distance fog toward the horizon colour
+    direct = mix(direct, vec3(0.9, 0.6, 0.45), 1.0 - exp(-d * 0.012));
+    col += thr * (1.0 - k) * direct;
+    thr *= k;
+    if (k < 0.02) break;
+    ro = p;
+    rd = reflect(rd, n);
+  }
+  return col;
+}
+
+vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+
+void main() {
+  ivec2 size = imageSize(outImg);
+  ivec2 px = ivec2(gl_GlobalInvocationID.xy);
+  if (any(greaterThanEqual(px, size))) return;
+
+  float t = float(pc.frame) / 60.0;
+  float ang = t * 0.14;
+  vec3 ro = vec3(7.4 * sin(ang), 2.6 + 0.5 * sin(t * 0.21), -7.4 * cos(ang));
+  vec3 fwd = normalize(vec3(0, 0.9, 0) - ro);
+  vec3 right = normalize(cross(vec3(0, 1, 0), fwd));
+  vec3 up = cross(fwd, right);
+
+  uint aa = max(pc.aa, 1u);
+  vec3 sum = vec3(0);
+  for (uint j = 0u; j < aa; j++)
+    for (uint i = 0u; i < aa; i++) {
+      vec2 sub = (vec2(i, j) + 0.5) / float(aa);
+      vec2 uv = ((vec2(px) + sub) * 2.0 - vec2(size)) / float(size.y);
+      vec3 rd = normalize(fwd * 1.7 + right * uv.x - up * uv.y);
+      vec3 c = aces(shade(ro, rd, t) * 0.9);
+      c *= 1.0 - 0.28 * dot(uv * 0.5, uv * 0.5) * 2.0;  // vignette
+      sum += pow(c, vec3(1.0 / 2.2));
+    }
+  imageStore(outImg, px, vec4(sum / float(aa * aa), 1.0));
+}
