@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-12 10:17",
+  "cpu": "12th Gen Intel(R) Core(TM) i7-12700H",
+  "os": "Pop!_OS 26.04 LTS",
+  "kernel": "7.2.15-76070215-generic",
+  "on_ac": [
+    "1"
+  ],
+  "cpu_governor": "performance",
+  "power_profile": "performance",
+  "tuned": "",
+  "nvidia": "NVIDIA GeForce RTX 3050 Ti Laptop GPU, 595.104.02",
+  "probe": "",
+  "reps": 5,
+  "frames": 300,
+  "warmup": 90,
+  "seed": 516,
+  "configs": 93,
+  "cooldown": 2.0,
+  "gpu_start_c": 50,
+  "pkg_start_c": 55
+}

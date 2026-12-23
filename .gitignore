@@ -1,2 +1,4 @@
 build*/
 cmake-build-*/
+__pycache__/
+results/frames/

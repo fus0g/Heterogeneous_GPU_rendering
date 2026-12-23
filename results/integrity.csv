@@ -1,0 +1,61 @@
+output,scale,comparison,max_abs_diff,fraction_differing,min_psnr_db
+1920x1080,1.3,D-GPU output vs same frame after copy to I-GPU,0,0.0,inf
+1920x1080,1.3,I-GPU FSR1: host pointer vs staging,0,0.0,inf
+1920x1080,1.3,I-GPU FSR1: synchronous vs pipelined,0,0.0,inf
+1920x1080,1.3,FSR1: D-GPU vs I-GPU,5,0.03552906378600823,58.4398184037504
+1920x1080,1.3,bilinear: D-GPU vs I-GPU,1,0.014077064043209877,66.59047048138537
+1920x1080,1.5,D-GPU output vs same frame after copy to I-GPU,0,0.0,inf
+1920x1080,1.5,I-GPU FSR1: host pointer vs staging,0,0.0,inf
+1920x1080,1.5,I-GPU FSR1: synchronous vs pipelined,0,0.0,inf
+1920x1080,1.5,FSR1: D-GPU vs I-GPU,4,0.03744428369341564,57.97207336481017
+1920x1080,1.5,bilinear: D-GPU vs I-GPU,1,0.0106953125,67.71756225071663
+1920x1080,1.7,D-GPU output vs same frame after copy to I-GPU,0,0.0,inf
+1920x1080,1.7,I-GPU FSR1: host pointer vs staging,0,0.0,inf
+1920x1080,1.7,I-GPU FSR1: synchronous vs pipelined,0,0.0,inf
+1920x1080,1.7,FSR1: D-GPU vs I-GPU,4,0.036656282150205756,58.17152754122227
+1920x1080,1.7,bilinear: D-GPU vs I-GPU,1,0.015082400977366257,66.29097862235417
+1920x1080,2.0,D-GPU output vs same frame after copy to I-GPU,0,0.0,inf
+1920x1080,2.0,I-GPU FSR1: host pointer vs staging,0,0.0,inf
+1920x1080,2.0,I-GPU FSR1: synchronous vs pipelined,0,0.0,inf
+1920x1080,2.0,FSR1: D-GPU vs I-GPU,6,0.03901601080246914,57.91780704341704
+1920x1080,2.0,bilinear: D-GPU vs I-GPU,1,0.0008088991769547324,77.94748825619318
+2560x1440,1.3,D-GPU output vs same frame after copy to I-GPU,0,0.0,inf
+2560x1440,1.3,I-GPU FSR1: host pointer vs staging,0,0.0,inf
+2560x1440,1.3,I-GPU FSR1: synchronous vs pipelined,0,0.0,inf
+2560x1440,1.3,FSR1: D-GPU vs I-GPU,7,0.03192757161458333,58.81321714630572
+2560x1440,1.3,bilinear: D-GPU vs I-GPU,1,0.012145580150462963,67.19317034678484
+2560x1440,1.5,D-GPU output vs same frame after copy to I-GPU,0,0.0,inf
+2560x1440,1.5,I-GPU FSR1: host pointer vs staging,0,0.0,inf
+2560x1440,1.5,I-GPU FSR1: synchronous vs pipelined,0,0.0,inf
+2560x1440,1.5,FSR1: D-GPU vs I-GPU,8,0.03420824291087963,58.20324492025547
+2560x1440,1.5,bilinear: D-GPU vs I-GPU,1,0.011018681278935186,67.62773401780447
+2560x1440,1.7,D-GPU output vs same frame after copy to I-GPU,0,0.0,inf
+2560x1440,1.7,I-GPU FSR1: host pointer vs staging,0,0.0,inf
+2560x1440,1.7,I-GPU FSR1: synchronous vs pipelined,0,0.0,inf
+2560x1440,1.7,FSR1: D-GPU vs I-GPU,4,0.03307937282986111,58.5795299741421
+2560x1440,1.7,bilinear: D-GPU vs I-GPU,1,0.012555537471064814,67.04726810316969
+2560x1440,2.0,D-GPU output vs same frame after copy to I-GPU,0,0.0,inf
+2560x1440,2.0,I-GPU FSR1: host pointer vs staging,0,0.0,inf
+2560x1440,2.0,I-GPU FSR1: synchronous vs pipelined,0,0.0,inf
+2560x1440,2.0,FSR1: D-GPU vs I-GPU,4,0.035041594328703705,58.32186248823803
+2560x1440,2.0,bilinear: D-GPU vs I-GPU,1,0.0007671983506944445,78.25314817284922
+3840x2160,1.3,D-GPU output vs same frame after copy to I-GPU,0,0.0,inf
+3840x2160,1.3,I-GPU FSR1: host pointer vs staging,0,0.0,inf
+3840x2160,1.3,I-GPU FSR1: synchronous vs pipelined,0,0.0,inf
+3840x2160,1.3,FSR1: D-GPU vs I-GPU,10,0.027746302726337452,59.317992712887374
+3840x2160,1.3,bilinear: D-GPU vs I-GPU,1,0.010880658436213993,67.6728046080748
+3840x2160,1.5,D-GPU output vs same frame after copy to I-GPU,0,0.0,inf
+3840x2160,1.5,I-GPU FSR1: host pointer vs staging,0,0.0,inf
+3840x2160,1.5,I-GPU FSR1: synchronous vs pipelined,0,0.0,inf
+3840x2160,1.5,FSR1: D-GPU vs I-GPU,6,0.030641372492283946,58.529320369877844
+3840x2160,1.5,bilinear: D-GPU vs I-GPU,1,0.008153436856995884,68.92154805723125
+3840x2160,1.7,D-GPU output vs same frame after copy to I-GPU,0,0.0,inf
+3840x2160,1.7,I-GPU FSR1: host pointer vs staging,0,0.0,inf
+3840x2160,1.7,I-GPU FSR1: synchronous vs pipelined,0,0.0,inf
+3840x2160,1.7,FSR1: D-GPU vs I-GPU,7,0.02985176343878601,58.91092413375709
+3840x2160,1.7,bilinear: D-GPU vs I-GPU,1,0.011740628215020577,67.36402724051086
+3840x2160,2.0,D-GPU output vs same frame after copy to I-GPU,0,0.0,inf
+3840x2160,2.0,I-GPU FSR1: host pointer vs staging,0,0.0,inf
+3840x2160,2.0,I-GPU FSR1: synchronous vs pipelined,0,0.0,inf
+3840x2160,2.0,FSR1: D-GPU vs I-GPU,4,0.03136881108539095,58.6892895212622
+3840x2160,2.0,bilinear: D-GPU vs I-GPU,1,0.0006515641075102881,78.82404972659509
